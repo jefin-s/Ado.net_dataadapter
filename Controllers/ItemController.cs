@@ -102,5 +102,50 @@ namespace Adodataadapter.Controllers
             }
             return Ok("New product inserted successfully");
         }
+
+        private DataTable getDataTable()
+        {
+
+            DataTable table = new DataTable();
+            string connectionString = _configuration.GetConnectionString("DefaultConnection");
+            using (SqlConnection connection = new SqlConnection(connectionString))
+            {
+                string query = "SELECT Id, Name, Price FROM products";
+                using (SqlDataAdapter adapter = new SqlDataAdapter())
+                {
+                    adapter.SelectCommand = new SqlCommand(query, connection);
+                    DataSet dataSet = new DataSet();
+                    adapter.Fill(dataSet, "dataTable");
+                    DataTable nt = new DataTable();
+                    adapter.Fill(nt);
+            return nt;
+                }
+            }
+        }
+        [HttpGet("filter")]
+        public IActionResult FilterItems(string name)
+        {
+            DataTable table = getDataTable();
+
+            DataView vw = new DataView(table);
+            vw.RowFilter = $"Name LIKE '%{name.Replace("'", "''")}%'"; // safety
+            vw.Sort = "Name ASC";
+
+            List<ItemModel> items = new List<ItemModel>();
+
+            foreach (DataRow row in vw.ToTable().Rows)
+            {
+                items.Add(new ItemModel
+                {
+                    Id = Convert.ToInt32(row["Id"]),
+                    Name = row["Name"].ToString(),
+                    Price = Convert.ToDecimal(row["Price"])
+                });
+            }
+
+            return Ok(items);
+        }
+
     }
 }
+
